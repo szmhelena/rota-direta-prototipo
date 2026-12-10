@@ -1,1 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Destinos">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Meus Destinos</title>
+<style>
+  body{font-family:-apple-system,sans-serif;margin:0;padding:16px;background:#111;color:#fff}
+  h1{font-size:22px}
+  button,input{font-size:20px;padding:16px;border-radius:12px;border:0;width:100%;box-sizing:border-box;margin-bottom:10px}
+  button{background:#33ccff;color:#000;font-weight:bold}
+  .dest{background:#222;padding:12px;border-radius:12px;margin-bottom:10px}
+  .dest button{margin:6px 0 0}
+  .del{background:#555;color:#fff;font-size:14px;padding:8px}
+  #contador{font-size:28px;text-align:center;margin:10px 0}
+</style>
+</head>
+<body>
+<h1>🚗 Meus Destinos</h1>
 
+<!-- TESTE DE TOQUE -->
+<button id="btnToque">Teste de toque</button>
+<div id="contador">Toques: 0</div>
+
+<!-- CADASTRO -->
+<input id="nome" placeholder="Nome (ex.: Casa)">
+<input id="endereco" placeholder="Endereço ou cidade (ex.: Olinda, PE)">
+<button id="btnAdd">Salvar destino</button>
+
+<div id="lista"></div>
+
+<script>
+let toques = 0;
+document.getElementById('btnToque').addEventListener('click', () => {
+  toques++;
+  document.getElementById('contador').textContent = 'Toques: ' + toques;
+});
+
+function carregar(){
+  try { return JSON.parse(localStorage.getItem('destinos')) || []; }
+  catch(e){ return []; }
+}
+function salvar(l){
+  try { localStorage.setItem('destinos', JSON.stringify(l)); } catch(e){}
+}
+
+function waze(endereco){
+  return 'https://waze.com/ul?q=' + encodeURIComponent(endereco) + '&navigate=yes';
+}
+function wazeScheme(endereco){
+  return 'waze://?q=' + encodeURIComponent(endereco) + '&navigate=yes';
+}
+
+function render(){
+  const lista = carregar();
+  const el = document.getElementById('lista');
+  el.innerHTML = '';
+  lista.forEach((d, i) => {
+    const div = document.createElement('div');
+    div.className = 'dest';
+    div.innerHTML = '<b></b><br><small></small>';
+    div.querySelector('b').textContent = d.nome;
+    div.querySelector('small').textContent = d.endereco;
+
+    const b1 = document.createElement('button');
+    b1.textContent = 'Ir com Waze (link universal)';
+    b1.onclick = () => { window.location.href = waze(d.endereco); };
+
+    const b2 = document.createElement('button');
+    b2.textContent = 'Ir com Waze (esquema waze://)';
+    b2.onclick = () => { window.location.href = wazeScheme(d.endereco); };
+
+    const b3 = document.createElement('button');
+    b3.className = 'del';
+    b3.textContent = 'Excluir';
+    b3.onclick = () => { const l = carregar(); l.splice(i,1); salvar(l); render(); };
+
+    div.append(b1, b2, b3);
+    el.appendChild(div);
+  });
+}
+
+document.getElementById('btnAdd').addEventListener('click', () => {
+  const nome = document.getElementById('nome').value.trim();
+  const endereco = document.getElementById('endereco').value.trim();
+  if(!nome || !endereco) return;
+  const l = carregar();
+  l.push({nome, endereco});
+  salvar(l);
+  document.getElementById('nome').value = '';
+  document.getElementById('endereco').value = '';
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
